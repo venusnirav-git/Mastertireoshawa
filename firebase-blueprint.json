@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "A tire, rim, used tire, used winter tire, or seasonal package stocked at Masters Tire Oshawa.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "category": {
+          "type": "string",
+          "enum": ["new-rims", "new-tires", "used-tires", "used-winter", "winter-package", "summer-package"]
+        },
+        "condition": { "type": "string", "enum": ["New", "Used"] },
+        "season": { "type": "string", "enum": ["Winter", "Summer", "All-Season", "All-Weather"] },
+        "size": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "boltPattern": { "type": "string", "maxLength": 32 },
+        "centerBore": { "type": "string", "maxLength": 20 },
+        "offset": { "type": "string", "maxLength": 20 },
+        "price": { "type": "number" },
+        "stockQty": { "type": "number" },
+        "treadDepth": { "type": "string", "maxLength": 40 },
+        "rimStyle": {
+          "type": "string",
+          "enum": ["split-10", "mesh-y", "twin-5", "forged-5", "steelie"]
+        },
+        "finishColor": { "type": "string", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "brand",
+        "category",
+        "condition",
+        "season",
+        "size",
+        "boltPattern",
+        "centerBore",
+        "offset",
+        "price",
+        "stockQty",
+        "treadDepth",
+        "rimStyle",
+        "finishColor",
+        "imageUrl",
+        "description",
+        "featured",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceBooking": {
+      "title": "ServiceBooking",
+      "description": "A customer service booking with SMS confirmation workflow and Google Calendar sync metadata.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerEmail": { "type": "string", "minLength": 5, "maxLength": 150 },
+        "customerPhone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "serviceType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "vehicleInfo": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "vin": { "type": "string", "maxLength": 24 },
+        "tireSize": { "type": "string", "maxLength": 40 },
+        "preferredDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "preferredTime": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": {
+          "type": "string",
+          "enum": ["pending_sms", "confirmed", "completed", "cancelled"]
+        },
+        "smsConfirmed": { "type": "boolean" },
+        "smsReplyText": { "type": "string", "maxLength": 40 },
+        "confirmationCode": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "calendarEventId": { "type": "string", "maxLength": 200 },
+        "emailSent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "customerId",
+        "customerName",
+        "customerEmail",
+        "customerPhone",
+        "serviceType",
+        "vehicleInfo",
+        "vin",
+        "tireSize",
+        "preferredDate",
+        "preferredTime",
+        "notes",
+        "status",
+        "smsConfirmed",
+        "smsReplyText",
+        "confirmationCode",
+        "calendarEventId",
+        "emailSent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized Masters Tire Oshawa CMS administrator record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 150 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Editable Masters Tire Oshawa store hours, announcement, and notification preferences.",
+      "type": "object",
+      "properties": {
+        "promoHeadline": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 180 },
+        "hours": { "type": "string", "maxLength": 160 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["promoHeadline", "phone", "email", "address", "hours", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Publicly readable catalog of rims, tires, used tires, and packages; admin-only writes."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/ServiceBooking" },
+      "description": "Private customer service appointments with PII strictly scoped to booking owner or admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Admin role allowlist."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Store info and promotional banner configuration."
+    }
+  }
+}

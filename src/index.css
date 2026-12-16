@@ -1,0 +1,789 @@
+@import "tailwindcss";
+
+@theme {
+  /* Official Michelin Digital Typography (Noto Sans body + geometric automotive Exo 2 display) */
+  --font-display: "Exo 2", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Official Michelin Canada Light Accents + Pure Black Dark Surface */
+  --color-michelin-blue: #27509B;
+  --color-michelin-blue-deep: #1B3B76;
+  --color-obsidian: #09090B;
+  --color-michelin-yellow: #FCE500;
+  --color-michelin-yellow-hover: #E6D000;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #09090B;
+    color: #F4F5F7;
+    color-scheme: dark;
+  }
+
+  html[data-theme="light"] {
+    background-color: #F6F7FA;
+    color: #18181B;
+    color-scheme: light;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Top Brand Ribbon: Yellow/Obsidian in Dark Mode, Michelin Blue-to-Yellow in Light Mode */
+.header-accent-ribbon {
+  background: linear-gradient(90deg, #18181B 0%, #FCE500 50%, #18181B 100%);
+}
+
+html[data-theme="light"] .header-accent-ribbon {
+  background: linear-gradient(90deg, #27509B 0%, #0055A4 62%, #FCE500 100%);
+}
+
+/* Official Masters Tire Logo Plate: crisp white plate in Dark Mode, clean transparent in Light Mode */
+.masters-logo-plate {
+  background-color: #FFFFFF;
+  padding: 0.3rem 0.75rem;
+  border-radius: 0.625rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="light"] .masters-logo-plate {
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ============================================================================
+   FULL-SITE STOREFRONT BACKDROP + TRANSPARENT GLASS SURFACES (DARK & LIGHT)
+   Dark theme uses pure neutral BLACK tint (zero blue tint).
+   ============================================================================ */
+.site-content-veil {
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.52) 0%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+html[data-theme="light"] .site-content-veil {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.76) 100%
+  );
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+/* Ultra-transparent floating hero dock so storefront windows & signage stay visible right through it */
+.hero-glass-dock {
+  background-color: rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+}
+
+html[data-theme="light"] .hero-glass-dock {
+  background-color: rgba(255, 255, 255, 0.48);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+}
+
+/* ============================================================================
+   DARK THEME — Pure Black / Charcoal Glass (#000000 / #0E0E10) + Yellow (#FCE500)
+   Zero blue tint anywhere in dark mode.
+   ============================================================================ */
+html[data-theme="dark"] .bg-\[\#0A0B0D\],
+html:not([data-theme="light"]) .bg-\[\#0A0B0D\] {
+  background-color: rgba(8, 8, 10, 0.68);
+}
+
+html[data-theme="dark"] .bg-\[\#0A0B0D\]\/95,
+html:not([data-theme="light"]) .bg-\[\#0A0B0D\]\/95 {
+  background-color: rgba(0, 0, 0, 0.66);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+html[data-theme="dark"] .bg-\[\#131518\],
+html:not([data-theme="light"]) .bg-\[\#131518\] {
+  background-color: rgba(14, 14, 16, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-theme="dark"] .bg-\[\#181B20\],
+html:not([data-theme="light"]) .bg-\[\#181B20\],
+html[data-theme="dark"] .bg-\[\#1A1D24\],
+html:not([data-theme="light"]) .bg-\[\#1A1D24\] {
+  background-color: rgba(26, 26, 30, 0.82);
+}
+
+html[data-theme="dark"] .bg-\[\#060709\],
+html:not([data-theme="light"]) .bg-\[\#060709\] {
+  background-color: rgba(4, 4, 5, 0.88);
+}
+
+/* Michelin Yellow (#FCE500) across Dark Mode accents & buttons */
+html[data-theme="dark"] .bg-\[\#FFB800\],
+html:not([data-theme="light"]) .bg-\[\#FFB800\] {
+  background-color: #FCE500;
+  color: #09090B;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#E5A400\]:hover,
+html:not([data-theme="light"]) .hover\:bg-\[\#E5A400\]:hover {
+  background-color: #E6D000;
+}
+
+html[data-theme="dark"] .text-\[\#FFB800\],
+html:not([data-theme="light"]) .text-\[\#FFB800\] {
+  color: #FCE500;
+}
+
+html[data-theme="dark"] .fill-\[\#FFB800\],
+html:not([data-theme="light"]) .fill-\[\#FFB800\] {
+  fill: #FCE500;
+  color: #FCE500;
+}
+
+html[data-theme="dark"] .border-\[\#FFB800\],
+html:not([data-theme="light"]) .border-\[\#FFB800\] {
+  border-color: #FCE500;
+}
+
+html[data-theme="dark"] .border-\[\#FFB800\]\/30,
+html:not([data-theme="light"]) .border-\[\#FFB800\]\/30,
+html[data-theme="dark"] .border-\[\#FFB800\]\/40,
+html:not([data-theme="light"]) .border-\[\#FFB800\]\/40,
+html[data-theme="dark"] .border-\[\#FFB800\]\/45,
+html:not([data-theme="light"]) .border-\[\#FFB800\]\/45 {
+  border-color: rgba(252, 229, 0, 0.42);
+}
+
+html[data-theme="dark"] .bg-\[\#FFB800\]\/10,
+html:not([data-theme="light"]) .bg-\[\#FFB800\]\/10,
+html[data-theme="dark"] .bg-\[\#FFB800\]\/15,
+html:not([data-theme="light"]) .bg-\[\#FFB800\]\/15 {
+  background-color: rgba(252, 229, 0, 0.14);
+}
+
+html[data-theme="dark"] .focus\:border-\[\#FFB800\]:focus,
+html:not([data-theme="light"]) .focus\:border-\[\#FFB800\]:focus {
+  border-color: #FCE500;
+}
+
+html[data-theme="dark"] .accent-\[\#FFB800\],
+html:not([data-theme="light"]) .accent-\[\#FFB800\] {
+  accent-color: #FCE500;
+}
+
+/* ============================================================================
+   LIGHT THEME — Translucent Frosted White Glass, Michelin Royal Blue (#27509B)
+   & Michelin Yellow (#FCE500)
+   Photo overlays & Footer marked .theme-always-dark stay pure black/white.
+   ============================================================================ */
+html[data-theme="light"] :where(:not(.theme-always-dark):not(.theme-always-dark *)) {
+  border-color: rgba(39, 80, 155, 0.14);
+}
+
+/* Page & Header Surfaces — Translucent Glass so Storefront Shines Through */
+html[data-theme="light"] .bg-\[\#0A0B0D\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: rgba(255, 255, 255, 0.68);
+}
+
+html[data-theme="light"] .bg-\[\#0A0B0D\]\/95:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Elevated Translucent White Frosted Cards over Live Storefront Background */
+html[data-theme="light"] .bg-\[\#131518\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(39, 80, 155, 0.06);
+}
+
+html[data-theme="light"] .bg-\[\#181B20\]:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .bg-\[\#1A1D24\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: rgba(241, 244, 250, 0.78);
+}
+
+/* Form Inputs & Nested Wells inside frosted light cards */
+html[data-theme="light"] .bg-\[\#131518\] :is(input, select, textarea).bg-\[\#0A0B0D\],
+html[data-theme="light"] .bg-\[\#131518\] .bg-\[\#0A0B0D\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: rgba(255, 255, 255, 0.82);
+}
+
+/* Subtle Translucent Buttons / Hover Rows */
+html[data-theme="light"] .bg-white\/6:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .bg-white\/8:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .bg-white\/10:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: rgba(255, 255, 255, 0.55);
+}
+
+html[data-theme="light"] .hover\:bg-white\/5:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:bg-white\/12:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:bg-white\/14:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:bg-white\/15:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:bg-white\/20:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:bg-white\/\[0\.02\]:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:bg-white\/\[0\.06\]:hover:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: rgba(39, 80, 155, 0.13);
+}
+
+/* Primary Buttons in Michelin Light Mode: Signature Michelin Royal Blue (#27509B) with crisp White text */
+html[data-theme="light"] .bg-\[\#FFB800\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: #27509B;
+  color: #FFFFFF;
+}
+
+html[data-theme="light"] .bg-\[\#FFB800\]:not(.theme-always-dark):not(.theme-always-dark *) .text-black\/75 {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+html[data-theme="light"] .hover\:bg-\[\#E5A400\]:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:bg-\[\#FFB800\]:hover:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: #1B3B76;
+  color: #FFFFFF;
+}
+
+/* Crisp White Secondary & Google Sign-In Buttons on Light Cards */
+html[data-theme="light"] button.bg-white:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: #FFFFFF;
+  color: #27509B;
+  border: 1px solid rgba(39, 80, 155, 0.25);
+  box-shadow: 0 1px 2px rgba(11, 22, 44, 0.05);
+}
+
+html[data-theme="light"] button.bg-white:hover:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: #EEF3FB;
+}
+
+html[data-theme="light"] button.bg-white svg.text-black:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #27509B;
+}
+
+/* Typography Contrast in Michelin Light Mode */
+html[data-theme="light"] .text-white:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .text-\[\#F4F5F7\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #1A2233;
+}
+
+html[data-theme="light"] :is(.bg-emerald-600, .bg-emerald-700).text-white {
+  color: #FFFFFF;
+}
+
+html[data-theme="light"] .text-zinc-200:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #232A38;
+}
+
+html[data-theme="light"] .text-zinc-300:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #364152;
+}
+
+html[data-theme="light"] .text-zinc-400:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #566378;
+}
+
+html[data-theme="light"] .text-zinc-500:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #6B788E;
+}
+
+html[data-theme="light"] .hover\:text-white:hover:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #27509B;
+}
+
+/* Signature Michelin Blue Accents on White Surfaces */
+html[data-theme="light"] .text-\[\#FFB800\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #27509B;
+}
+
+html[data-theme="light"] .hover\:text-amber-300:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:text-yellow-300:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:text-\[\#FFB800\]:hover:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #1B3B76;
+}
+
+/* Keep Star Ratings crisp Michelin Yellow-Gold in Light Mode */
+html[data-theme="light"] .fill-\[\#FFB800\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  fill: #FFD200;
+  color: #E0A800;
+}
+
+html[data-theme="light"] .bg-\[\#FFB800\]\/10:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .bg-\[\#FFB800\]\/15:not(.theme-always-dark):not(.theme-always-dark *) {
+  background-color: rgba(39, 80, 155, 0.08);
+}
+
+html[data-theme="light"] .border-\[\#FFB800\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  border-color: #27509B;
+}
+
+html[data-theme="light"] .border-\[\#FFB800\]\/30:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .border-\[\#FFB800\]\/40:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .border-\[\#FFB800\]\/45:not(.theme-always-dark):not(.theme-always-dark *) {
+  border-color: rgba(39, 80, 155, 0.35);
+}
+
+html[data-theme="light"] .hover\:border-\[\#FFB800\]\/40:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .hover\:border-\[\#FFB800\]\/60:hover:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .focus\:border-\[\#FFB800\]:focus:not(.theme-always-dark):not(.theme-always-dark *) {
+  border-color: #27509B;
+}
+
+html[data-theme="light"] .accent-\[\#FFB800\]:not(.theme-always-dark):not(.theme-always-dark *) {
+  accent-color: #27509B;
+}
+
+/* Always-Dark Photo Overlays & Footer use Yellow (#FCE500) + Pure Black (#09090B) in BOTH themes */
+.theme-always-dark .bg-\[\#FFB800\] {
+  background-color: #FCE500;
+  color: #09090B;
+}
+
+.theme-always-dark .hover\:bg-\[\#E5A400\]:hover {
+  background-color: #E6D000;
+}
+
+.theme-always-dark .text-\[\#FFB800\] {
+  color: #FCE500;
+}
+
+/* Borders & Dividers on Light Surfaces */
+html[data-theme="light"] .border-white\/8:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .border-white\/10:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .border-white\/12:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .border-white\/15:not(.theme-always-dark):not(.theme-always-dark *) {
+  border-color: rgba(39, 80, 155, 0.14);
+}
+
+html[data-theme="light"] .divide-white\/8 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(39, 80, 155, 0.1);
+}
+
+/* Semantic Status Colors in Light Mode */
+html[data-theme="light"] .text-emerald-400:not(.theme-always-dark):not(.theme-always-dark *),
+html[data-theme="light"] .text-emerald-300:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #047857;
+}
+
+html[data-theme="light"] .bg-emerald-950\/50 {
+  background-color: #ECFDF5;
+}
+
+html[data-theme="light"] .border-emerald-500\/30 {
+  border-color: #6EE7B7;
+}
+
+html[data-theme="light"] .text-amber-400:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #B45309;
+}
+
+html[data-theme="light"] .text-sky-400:not(.theme-always-dark):not(.theme-always-dark *) {
+  color: #0369A1;
+}
+
+html[data-theme="light"] .bg-red-950\/50,
+html[data-theme="light"] .bg-red-950\/60 {
+  background-color: #FEF2F2;
+}
+
+html[data-theme="light"] .text-red-200,
+html[data-theme="light"] .text-red-300,
+html[data-theme="light"] .text-red-400 {
+  color: #B91C1C;
+}
+
+/* ============================================================================
+   3D INTERACTIVE SERVICE FLIP CARDS
+   ============================================================================ */
+.flip-card-scene {
+  perspective: 1200px;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-card-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .flip-card-inner {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* ============================================================================
+   ✨ INTERACTIVE FX LAYER — animations, micro-interactions, transitions
+   (additive: everything above keeps working exactly as before)
+   ============================================================================ */
+:root {
+  --fx-accent: #FCE500;
+  --fx-accent-soft: rgba(252, 229, 0, 0.35);
+  --fx-glare: rgba(255, 255, 255, 0.22);
+  --fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="light"] {
+  --fx-accent: #27509B;
+  --fx-accent-soft: rgba(39, 80, 155, 0.35);
+  --fx-glare: rgba(252, 229, 0, 0.26);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fx-accent) transparent;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--fx-accent), #FFB800);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fx-accent);
+  outline-offset: 3px;
+}
+
+/* Theme-toggle circular reveal (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+/* Flowing brand ribbon under the header */
+.header-accent-ribbon {
+  background: linear-gradient(90deg, #18181B 0%, #FCE500 25%, #18181B 50%, #FCE500 75%, #18181B 100%);
+  background-size: 200% 100%;
+  animation: ribbon-flow 7s linear infinite;
+}
+html[data-theme="light"] .header-accent-ribbon {
+  background: linear-gradient(90deg, #27509B 0%, #0055A4 15%, #FCE500 25%, #0055A4 35%, #27509B 50%, #0055A4 65%, #FCE500 75%, #0055A4 85%, #27509B 100%);
+  background-size: 200% 100%;
+}
+@keyframes ribbon-flow { to { background-position: -200% 0; } }
+
+/* Header gains depth once the page scrolls */
+.header-scrolled {
+  box-shadow: 0 10px 34px -12px rgba(0, 0, 0, 0.55);
+}
+
+/* Logo wiggle */
+.logo-hover:hover .masters-logo-plate { animation: wiggle 0.7s var(--fx-ease); }
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-3deg) scale(1.05); }
+  60% { transform: rotate(2deg) scale(1.05); }
+}
+
+/* Primary yellow / blue buttons: lift, glow and light sweep */
+button.bg-\[\#FFB800\], a.bg-\[\#FFB800\],
+button.bg-\[\#FCE500\], a.bg-\[\#FCE500\] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.25s var(--fx-ease), box-shadow 0.25s var(--fx-ease), background-color 0.2s;
+}
+button.bg-\[\#FFB800\]::after, a.bg-\[\#FFB800\]::after,
+button.bg-\[\#FCE500\]::after, a.bg-\[\#FCE500\]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.6) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 0.75s var(--fx-ease);
+}
+button.bg-\[\#FFB800\]:hover:not(:disabled)::after, a.bg-\[\#FFB800\]:hover::after,
+button.bg-\[\#FCE500\]:hover:not(:disabled)::after, a.bg-\[\#FCE500\]:hover::after {
+  transform: translateX(130%);
+}
+button.bg-\[\#FFB800\]:hover:not(:disabled), a.bg-\[\#FFB800\]:hover,
+button.bg-\[\#FCE500\]:hover:not(:disabled), a.bg-\[\#FCE500\]:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -8px var(--fx-accent-soft);
+}
+button.bg-\[\#FFB800\]:active:not(:disabled), a.bg-\[\#FFB800\]:active,
+button.bg-\[\#FCE500\]:active:not(:disabled), a.bg-\[\#FCE500\]:active {
+  transform: translateY(0) scale(0.96);
+  box-shadow: none;
+}
+
+/* Inputs glow when focused */
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea {
+  transition: border-color 0.2s, box-shadow 0.25s var(--fx-ease), background-color 0.2s;
+}
+input:not([type="range"]):focus, select:focus, textarea:focus {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--fx-accent) 22%, transparent);
+}
+
+/* Game-style range sliders */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  background: linear-gradient(90deg, var(--fx-accent) 0 var(--fill, 0%), rgba(127, 127, 127, 0.32) var(--fill, 0%) 100%);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--fx-accent);
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 4px 14px var(--fx-accent-soft);
+  transition: transform 0.2s var(--fx-ease), box-shadow 0.2s;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--fx-accent);
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 4px 14px var(--fx-accent-soft);
+}
+input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.15); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.3); box-shadow: 0 0 0 8px var(--fx-accent-soft); }
+
+/* Service flip cards: hover lift + light sweep */
+.flip-card-inner { transition: transform 0.7s var(--fx-ease); }
+.flip-card-scene:hover .flip-card-inner:not(.is-flipped) {
+  transform: translateY(-8px) rotateX(3deg) rotateY(-2.5deg);
+}
+.flip-card-scene .flip-card-face:not(.flip-card-back) {
+  transition: box-shadow 0.4s var(--fx-ease), border-color 0.3s;
+}
+.flip-card-scene:hover .flip-card-face:not(.flip-card-back) {
+  box-shadow: 0 28px 50px -18px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(252, 229, 0, 0.45);
+}
+.card-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.2) 50%, transparent 62%);
+  transform: translateX(-120%);
+  transition: transform 0.9s var(--fx-ease);
+}
+.card-shine:hover::before { transform: translateX(120%); }
+
+/* 3D tilt card + pointer glare */
+.tilt-card { position: relative; will-change: transform; }
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--fx-glare), transparent 45%);
+  z-index: 6;
+}
+.tilt-card:hover .tilt-glare { opacity: 1; }
+
+/* Rotating conic border for hero offers */
+@property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.glow-border { position: relative; }
+.glow-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background: conic-gradient(from var(--ang), transparent 0 62%, var(--fx-accent) 82%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: ang-spin 6s linear infinite;
+}
+@keyframes ang-spin { to { --ang: 360deg; } }
+
+/* Hero headline highlight */
+.text-shimmer {
+  background: linear-gradient(90deg, #FFFFFF 0%, #FCE500 30%, #FFFFFF 60%, #FCE500 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 5s linear infinite;
+}
+html[data-theme="light"] .text-shimmer {
+  background-image: linear-gradient(90deg, #1B3B76 0%, #27509B 30%, #0055A4 55%, #1B3B76 100%);
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* Ken Burns for the storefront backdrop */
+.kenburns { animation: kenburns 38s ease-in-out infinite alternate; transform-origin: 60% 40%; }
+@keyframes kenburns {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.09) translate3d(-1.4%, -1.1%, 0); }
+}
+
+/* Floating glass chips */
+.float-slow { animation: float 6s ease-in-out infinite; }
+.float-slower { animation: float 8s ease-in-out -3s infinite; }
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(-0.4deg); }
+  50% { transform: translateY(-12px) rotate(0.6deg); }
+}
+
+/* Live "open now" beacon */
+.beacon { position: relative; }
+.beacon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: currentColor;
+  animation: beacon 1.8s ease-out infinite;
+}
+@keyframes beacon {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+
+/* Soft pulsing ring (call FAB, CTAs) */
+.pulse-ring { position: relative; }
+.pulse-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid #FCE500;
+  animation: pulse-ring 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+/* Marquee */
+.marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 0.75rem;
+  animation: marquee var(--dur, 40s) linear infinite;
+}
+.marquee.reverse .marquee-track { animation-direction: reverse; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(calc(-50% - 0.375rem)); } }
+
+/* Marching tire-tread strip */
+.tread-strip {
+  height: 12px;
+  background: repeating-linear-gradient(-45deg, #FCE500 0 8px, #09090B 8px 16px);
+  animation: tread-march 0.9s linear infinite;
+}
+@keyframes tread-march { to { background-position: 22.627px 0; } }
+
+/* Click shockwave */
+.click-ring {
+  position: fixed;
+  z-index: 9990;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  border: 2px solid var(--fx-accent);
+  pointer-events: none;
+  animation: click-ring 0.65s var(--fx-ease) forwards;
+}
+@keyframes click-ring {
+  to { transform: scale(5); opacity: 0; border-width: 1px; }
+}
+
+/* Game helpers */
+.shake { animation: shake 0.38s ease-in-out; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+
+/* Heart pop */
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.45); }
+  70% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.heart-pop { animation: heart-pop 0.5s var(--fx-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .kenburns, .marquee-track, .header-accent-ribbon, .tread-strip { animation: none !important; }
+}
+
+/* Text on the sliding yellow pill: black on yellow (dark), white on Michelin blue (light) */
+.pill-active-text { color: #09090B; }
+html[data-theme="light"] .pill-active-text { color: #FFFFFF; }
+
+.fade-in-up { animation: fade-in-up 0.4s var(--fx-ease) both; }
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}

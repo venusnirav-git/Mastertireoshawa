@@ -1,0 +1,6 @@
+{
+  "name": "Masters Tire Oshawa",
+  "description": "Oshawa's 4.9-star tire, custom rim, brake, wheel alignment, lift kit, and undercar rust-proofing center with VIN fitment lookup, $0 down financing, SMS-confirmed Google Calendar booking, and live inventory CMS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

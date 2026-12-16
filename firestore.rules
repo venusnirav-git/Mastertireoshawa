@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email in ['venus.nirav@gmail.com', 'nextgenvibes146@gmail.com'] ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll([
+          'title', 'brand', 'category', 'condition', 'season', 'size',
+          'boltPattern', 'centerBore', 'offset', 'price', 'stockQty',
+          'treadDepth', 'rimStyle', 'finishColor', 'imageUrl',
+          'description', 'featured', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'brand', 'category', 'condition', 'season', 'size',
+          'boltPattern', 'centerBore', 'offset', 'price', 'stockQty',
+          'treadDepth', 'rimStyle', 'finishColor', 'imageUrl',
+          'description', 'featured', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60
+        && data.category in ['new-rims', 'new-tires', 'used-tires', 'used-winter', 'winter-package', 'summer-package']
+        && data.condition in ['New', 'Used']
+        && data.season in ['Winter', 'Summer', 'All-Season', 'All-Weather']
+        && data.size is string && data.size.size() >= 2 && data.size.size() <= 40
+        && data.boltPattern is string && data.boltPattern.size() <= 32
+        && data.centerBore is string && data.centerBore.size() <= 20
+        && data.offset is string && data.offset.size() <= 20
+        && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 50000
+        && (data.stockQty is int || data.stockQty is float) && data.stockQty >= 0 && data.stockQty <= 10000
+        && data.treadDepth is string && data.treadDepth.size() <= 40
+        && data.rimStyle in ['split-10', 'mesh-y', 'twin-5', 'forged-5', 'steelie']
+        && data.finishColor is string && data.finishColor.size() == 7 && data.finishColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.description is string && data.description.size() <= 500
+        && data.featured is bool
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'customerId', 'customerName', 'customerEmail', 'customerPhone',
+          'serviceType', 'vehicleInfo', 'vin', 'tireSize', 'preferredDate',
+          'preferredTime', 'notes', 'status', 'smsConfirmed', 'smsReplyText',
+          'confirmationCode', 'calendarEventId', 'emailSent', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'customerId', 'customerName', 'customerEmail', 'customerPhone',
+          'serviceType', 'vehicleInfo', 'vin', 'tireSize', 'preferredDate',
+          'preferredTime', 'notes', 'status', 'smsConfirmed', 'smsReplyText',
+          'confirmationCode', 'calendarEventId', 'emailSent', 'createdAt', 'updatedAt'
+        ])
+        && data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 150
+        && data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 30
+        && data.serviceType is string && data.serviceType.size() >= 2 && data.serviceType.size() <= 80
+        && data.vehicleInfo is string && data.vehicleInfo.size() >= 2 && data.vehicleInfo.size() <= 140
+        && data.vin is string && data.vin.size() <= 24
+        && data.tireSize is string && data.tireSize.size() <= 40
+        && data.preferredDate is string && data.preferredDate.size() >= 8 && data.preferredDate.size() <= 20
+        && data.preferredTime is string && data.preferredTime.size() >= 3 && data.preferredTime.size() <= 20
+        && data.notes is string && data.notes.size() <= 500
+        && data.status in ['pending_sms', 'confirmed', 'completed', 'cancelled']
+        && data.smsConfirmed is bool
+        && data.smsReplyText is string && data.smsReplyText.size() <= 40
+        && data.confirmationCode is string && data.confirmationCode.size() >= 4 && data.confirmationCode.size() <= 12
+        && data.calendarEventId is string && data.calendarEventId.size() <= 200
+        && data.emailSent is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['promoHeadline', 'phone', 'email', 'address', 'hours', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['promoHeadline', 'phone', 'email', 'address', 'hours', 'updatedBy', 'updatedAt'])
+        && data.promoHeadline is string && data.promoHeadline.size() <= 160
+        && data.phone is string && data.phone.size() <= 30
+        && data.email is string && data.email.size() <= 120
+        && data.address is string && data.address.size() <= 180
+        && data.hours is string && data.hours.size() <= 160
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: Inventory (Public catalog, Admin writes) ---
+    match /inventory/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.price >= 0;
+
+      allow create: if isVerified()
+        && isValidId(itemId)
+        && isValidInventoryItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerified()
+        && isValidId(itemId)
+        && isValidInventoryItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'brand', 'category', 'condition', 'season', 'size',
+          'boltPattern', 'centerBore', 'offset', 'price', 'stockQty',
+          'treadDepth', 'rimStyle', 'finishColor', 'imageUrl',
+          'description', 'featured', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(itemId) && isAdmin();
+    }
+
+    // --- Collection: Bookings (PII Isolated: Owner or Admin only) ---
+    match /bookings/{bookingId} {
+      allow get: if isVerified()
+        && isValidId(bookingId)
+        && (existing().customerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerified()
+        && (resource.data.customerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'pending_sms'
+        && incoming().smsConfirmed == false
+        && incoming().smsReplyText == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Admin full lifecycle management
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'smsConfirmed', 'smsReplyText', 'preferredDate', 'preferredTime',
+            'notes', 'calendarEventId', 'emailSent', 'updatedAt'
+          ])) ||
+          // Customer Action 1: Confirm via SMS reply ("1" or "YES")
+          (
+            existing().customerId == request.auth.uid
+            && existing().status == 'pending_sms'
+            && incoming().status == 'confirmed'
+            && incoming().smsConfirmed == true
+            && incoming().confirmationCode == existing().confirmationCode
+            && incoming().smsReplyText in ['1', 'YES', 'Yes', 'yes']
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'smsConfirmed', 'smsReplyText', 'calendarEventId', 'emailSent', 'updatedAt'
+            ])
+          ) ||
+          // Customer Action 2: Attach Calendar Event ID / Email notification flag
+          (
+            existing().customerId == request.auth.uid
+            && existing().status != 'completed'
+            && existing().status != 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'calendarEventId', 'emailSent', 'updatedAt'
+            ])
+          ) ||
+          // Customer Action 3: Cancel own active booking
+          (
+            existing().customerId == request.auth.uid
+            && existing().status != 'completed'
+            && existing().status != 'cancelled'
+            && incoming().status == 'cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(bookingId) && isAdmin();
+    }
+
+    // --- Collection: Admins ---
+    match /admins/{adminUid} {
+      allow get: if isVerified() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(adminUid)
+        && isValidAdminMember(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(adminUid) && isAdmin();
+    }
+
+    // --- Collection: Site Settings ---
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(settingId)
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(settingId)
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'promoHeadline', 'phone', 'email', 'address', 'hours', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
