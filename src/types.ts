@@ -85,6 +85,8 @@ export interface VehicleFitmentResult {
   brakeNotes: string;
   rustProofingNote: string;
   source: string;
+  availableTrims?: string[];
+  sources?: Array<{ title?: string; url: string }>;
 }
 
 export type ActiveTab = 'home' | 'fitment' | 'inventory' | 'booking' | 'admin';

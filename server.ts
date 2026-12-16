@@ -2,7 +2,8 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
+import { findCanadianVehicleSpec } from './src/data/canadianVehicles.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,10 +13,10 @@ app.use(express.json({ limit: '15mb' }));
 
 const PORT = Number(process.env.PORT) || 3000;
 
-function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured on the server.');
+    return null;
   }
   return new GoogleGenAI({
     apiKey,
@@ -25,6 +26,13 @@ function getGeminiClient() {
       },
     },
   });
+}
+
+function parseJsonResponse(raw: string): Record<string, unknown> {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
+  return JSON.parse(candidate) as Record<string, unknown>;
 }
 
 // Helper: Decode VIN via NHTSA vPIC public API
@@ -54,8 +62,12 @@ async function decodeVinNhtsa(vin: string) {
 app.post('/api/vehicle-lookup', async (req, res) => {
   try {
     const { mode, vin, year, make, model, trim } = req.body ?? {};
-    let decodedSource = 'Masters Tire OEM Fitment Engine';
+    let decodedSource = 'Live Canadian OEM Grounded Verification';
     let vehiclePromptDescriptor = '';
+    let nhtsaDecoded: Awaited<ReturnType<typeof decodeVinNhtsa>> | null = null;
+    let nhtsaError: string | null = null;
+    let localMatch: ReturnType<typeof findCanadianVehicleSpec> = null;
+    let requestedLabel = '';
 
     if (mode === 'vin') {
       const cleanVin = String(vin || '').trim().toUpperCase();
@@ -65,10 +77,19 @@ app.post('/api/vehicle-lookup', async (req, res) => {
         });
       }
       try {
-        const nhtsa = await decodeVinNhtsa(cleanVin);
-        decodedSource = 'NHTSA vPIC VIN Registry + OEM Fitment Database';
-        vehiclePromptDescriptor = `VIN: ${cleanVin} | Decoded: ${nhtsa.year} ${nhtsa.make} ${nhtsa.model} ${nhtsa.trim} (${nhtsa.bodyClass}, ${nhtsa.driveType}, ${nhtsa.engine})`;
-      } catch {
+        nhtsaDecoded = await decodeVinNhtsa(cleanVin);
+        decodedSource = 'NHTSA vPIC VIN Registry + Live Canadian OEM Specs';
+        requestedLabel = `${nhtsaDecoded.year} ${nhtsaDecoded.make} ${nhtsaDecoded.model} ${nhtsaDecoded.trim}`.trim();
+        vehiclePromptDescriptor = `VIN: ${cleanVin} | Decoded: ${nhtsaDecoded.year} ${nhtsaDecoded.make} ${nhtsaDecoded.model} ${nhtsaDecoded.trim} (${nhtsaDecoded.bodyClass}, ${nhtsaDecoded.driveType}, ${nhtsaDecoded.engine})`;
+        localMatch = findCanadianVehicleSpec(
+          nhtsaDecoded.year,
+          nhtsaDecoded.make,
+          nhtsaDecoded.model,
+          nhtsaDecoded.trim,
+        );
+      } catch (err) {
+        nhtsaError = err instanceof Error ? err.message : 'VIN could not be decoded.';
+        requestedLabel = `VIN ${cleanVin}`;
         vehiclePromptDescriptor = `VIN: ${cleanVin}`;
       }
     } else {
@@ -79,42 +100,87 @@ app.post('/api/vehicle-lookup', async (req, res) => {
       if (!cleanYear || !cleanMake || !cleanModel) {
         return res.status(400).json({ error: 'Please provide Year, Make, and Model.' });
       }
-      vehiclePromptDescriptor = `${cleanYear} ${cleanMake} ${cleanModel} ${cleanTrim}`.trim();
+      requestedLabel = `${cleanYear} ${cleanMake} ${cleanModel} ${cleanTrim}`.trim();
+      vehiclePromptDescriptor = requestedLabel;
+      localMatch = findCanadianVehicleSpec(cleanYear, cleanMake, cleanModel, cleanTrim);
     }
 
     const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
+
+    // When GEMINI_API_KEY is not configured, resolve deterministically via NHTSA vPIC + Canadian OEM Database
+    if (!ai) {
+      if (localMatch) {
+        return res.json({
+          ...localMatch,
+          source:
+            mode === 'vin'
+              ? 'NHTSA vPIC VIN Registry + Canadian OEM Fitment Database'
+              : 'Canadian OEM Fitment Database (Verified Local Catalog)',
+        });
+      }
+
+      if (mode === 'vin' && nhtsaDecoded) {
+        return res.status(404).json({
+          error: `VIN decoded as ${requestedLabel}, which is not in the local 219-model Canadian catalog. Add GEMINI_API_KEY in Settings > Secrets for live web-grounded verification, or call (365) 799-8629.`,
+        });
+      }
+
+      if (mode === 'vin' && nhtsaError) {
+        return res.status(404).json({
+          error: `${nhtsaError} Please verify the 17-character VIN or use Year / Make / Model lookup.`,
+        });
+      }
+
+      return res.status(503).json({
+        error: `${requestedLabel} is outside the local 219-model Canadian catalog. Add GEMINI_API_KEY in Settings > Secrets to enable live web-grounded lookup for unlisted vehicles.`,
+      });
+    }
+
+    const interaction = await ai.interactions.create({
       model: 'gemini-4-hydrogen',
-      contents: `Provide exact North American / Canadian OEM and aftermarket wheel & tire fitment specifications for this vehicle: ${vehiclePromptDescriptor}. Include exact OEM tire size, recommended minus-1 winter tire size for Ontario snow, supported rim dimensions, exact bolt pattern (PCD), exact center bore in mm, safe offset range, lug nut torque spec, thread size, TPMS frequency, brake caliper clearance note, and an Ontario undercar rust-proofing recommendation.`,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
+      store: false,
+      tools: [{ type: 'google_search' }],
+      system_instruction:
+        'You are an automotive tire & wheel fitment engineer specializing in Canadian-market vehicles. Always verify the exact official Canadian trims and wheel/tire specifications from official Canadian manufacturer sources (e.g., hyundaicanada.com, toyota.ca, honda.ca, ford.ca, kia.ca, etc.). Return strictly valid JSON matching the requested schema.',
+      input: `Verify and provide exact Canadian-market OEM and aftermarket wheel & tire fitment specifications for this vehicle: ${vehiclePromptDescriptor}.
+Include:
+1. All official Canadian trim levels sold for this exact Year, Make, and Model in availableTrims.
+2. Exact OEM tire size for the requested trim, recommended minus-1 winter tire size for Ontario snow, supported tire sizes, and supported rim dimensions.
+3. Exact bolt pattern (PCD), center bore in mm, safe offset range, lug nut torque spec, thread size, TPMS frequency, brake caliper clearance note, and an Ontario undercar rust-proofing recommendation.`,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
           properties: {
-            vehicleTitle: { type: Type.STRING },
-            year: { type: Type.STRING },
-            make: { type: Type.STRING },
-            model: { type: Type.STRING },
-            trim: { type: Type.STRING },
-            bodyStyle: { type: Type.STRING, enum: ['sedan', 'suv', 'truck', 'coupe'] },
-            oemTireSize: { type: Type.STRING },
-            winterTireSize: { type: Type.STRING },
+            vehicleTitle: { type: 'string' },
+            year: { type: 'string' },
+            make: { type: 'string' },
+            model: { type: 'string' },
+            trim: { type: 'string' },
+            availableTrims: {
+              type: 'array',
+              items: { type: 'string' },
+            },
+            bodyStyle: { type: 'string', enum: ['sedan', 'suv', 'truck', 'coupe'] },
+            oemTireSize: { type: 'string' },
+            winterTireSize: { type: 'string' },
             supportedTireSizes: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
+              type: 'array',
+              items: { type: 'string' },
             },
             supportedRimSizes: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
+              type: 'array',
+              items: { type: 'string' },
             },
-            boltPattern: { type: Type.STRING },
-            centerBore: { type: Type.STRING },
-            offsetRange: { type: Type.STRING },
-            lugTorque: { type: Type.STRING },
-            threadSize: { type: Type.STRING },
-            tpmsFrequency: { type: Type.STRING },
-            brakeNotes: { type: Type.STRING },
-            rustProofingNote: { type: Type.STRING },
+            boltPattern: { type: 'string' },
+            centerBore: { type: 'string' },
+            offsetRange: { type: 'string' },
+            lugTorque: { type: 'string' },
+            threadSize: { type: 'string' },
+            tpmsFrequency: { type: 'string' },
+            brakeNotes: { type: 'string' },
+            rustProofingNote: { type: 'string' },
           },
           required: [
             'vehicleTitle',
@@ -122,6 +188,7 @@ app.post('/api/vehicle-lookup', async (req, res) => {
             'make',
             'model',
             'trim',
+            'availableTrims',
             'bodyStyle',
             'oemTireSize',
             'winterTireSize',
@@ -140,10 +207,28 @@ app.post('/api/vehicle-lookup', async (req, res) => {
       },
     });
 
-    const parsed = JSON.parse((response.text ?? '{}').trim());
+    const parsed = parseJsonResponse(interaction.output_text ?? '{}');
+
+    // Extract grounded web citation URLs from model_output annotations
+    const sourcesByUrl = new Map<string, { title?: string; url: string }>();
+    for (const step of interaction.steps ?? []) {
+      if (step.type === 'model_output') {
+        for (const block of step.content ?? []) {
+          if (block.type === 'text') {
+            for (const ann of block.annotations ?? []) {
+              if (ann.type === 'url_citation' && ann.url && !sourcesByUrl.has(ann.url)) {
+                sourcesByUrl.set(ann.url, { url: ann.url, title: ann.title });
+              }
+            }
+          }
+        }
+      }
+    }
+
     return res.json({
       ...parsed,
       source: decodedSource,
+      sources: Array.from(sourcesByUrl.values()).slice(0, 4),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to look up vehicle specifications.';

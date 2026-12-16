@@ -8,6 +8,7 @@ import {
   Truck,
   Sparkles,
   X,
+  ExternalLink,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SlidingTabs } from './fx/SlidingTabs';
@@ -15,11 +16,13 @@ import type { InventoryItem, VehicleFitmentResult } from '../types';
 import {
   AVAILABLE_YEARS,
   CANADIAN_VEHICLE_DATABASE,
+  LATEST_MODEL_YEAR,
   SAMPLE_CANADIAN_VINS,
   TOP_10_CANADIAN_QUICK_SEARCH,
   findCanadianVehicleSpec,
   getMakesForYear,
   getModelsForYearAndMake,
+  getTrimsForVehicleYear,
   type CanadianVehicleSpec,
 } from '../data/canadianVehicles';
 
@@ -36,12 +39,12 @@ export function VehicleFitmentFinder({
 }: VehicleFitmentFinderProps) {
   const [mode, setMode] = useState<'ymm' | 'vin'>('ymm');
   const [vin, setVin] = useState('');
-  const [year, setYear] = useState('2024');
+  const [year, setYear] = useState(String(LATEST_MODEL_YEAR));
   const [make, setMake] = useState('Honda');
   const [model, setModel] = useState('Civic');
-  const [trim, setTrim] = useState('Sport');
+  const [trim, setTrim] = useState('Sport Hybrid');
 
-  // Custom vehicle fallback toggle (for vehicles outside the 2003–2026 Canadian catalog)
+  // Custom vehicle fallback toggle (for vehicles outside the 2003–2027 Canadian catalog)
   const [customEntry, setCustomEntry] = useState(false);
 
   // Instant autocomplete search across all Canadian cars & trucks
@@ -49,13 +52,16 @@ export function VehicleFitmentFinder({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement>(null);
 
+  // Extra trims discovered live via Deep Verify for a specific Year|Make|Model
+  const [liveDiscoveredTrims, setLiveDiscoveredTrims] = useState<Record<string, string[]>>({});
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<VehicleFitmentResult | null>(() =>
-    findCanadianVehicleSpec('2024', 'Honda', 'Civic', 'Sport'),
+    findCanadianVehicleSpec(String(LATEST_MODEL_YEAR), 'Honda', 'Civic', 'Sport Hybrid'),
   );
 
-  const yearNum = Number(year) || 2024;
+  const yearNum = Number(year) || LATEST_MODEL_YEAR;
 
   const availableMakes = useMemo(() => getMakesForYear(yearNum), [yearNum]);
   const availableModels = useMemo(
@@ -72,7 +78,14 @@ export function VehicleFitmentFinder({
       ),
     [availableModels, make, model],
   );
-  const availableTrims = currentSpec?.trims ?? [];
+  const availableTrims = useMemo(() => {
+    const baseTrims = getTrimsForVehicleYear(currentSpec, yearNum);
+    const key = `${yearNum}|${make.toLowerCase()}|${model.toLowerCase()}`;
+    const discovered = liveDiscoveredTrims[key] ?? [];
+    if (discovered.length === 0) return baseTrims;
+    const merged = new Set<string>([...baseTrims, ...discovered]);
+    return Array.from(merged);
+  }, [currentSpec, yearNum, make, model, liveDiscoveredTrims]);
 
   // Close autocomplete dropdown on outside click
   useEffect(() => {
@@ -116,22 +129,42 @@ export function VehicleFitmentFinder({
         if (t === 'crv') return haystack.includes('cr-v');
         if (t === 'hrv') return haystack.includes('hr-v');
         if (t === 'cx5') return haystack.includes('cx-5');
+        if (t === 'cx50') return haystack.includes('cx-50');
+        if (t === 'cx70') return haystack.includes('cx-70');
+        if (t === 'cx90') return haystack.includes('cx-90');
         if (t === 'chevy') return haystack.includes('chevrolet');
         if (t === 'vw') return haystack.includes('volkswagen');
         if (t === 'merc' || t === 'benz') return haystack.includes('mercedes');
         return haystack.includes(t);
       });
     })
-      .slice(0, 8)
-      .map((v) => ({
-        spec: v,
-        suggestedYear: detectedYear ? String(detectedYear) : String(Math.min(2024, v.yearEnd)),
-      }));
+      .slice(0, 10)
+      .map((v) => {
+        const sYear = detectedYear ? detectedYear : Math.min(LATEST_MODEL_YEAR, v.yearEnd);
+        const yearTrims = getTrimsForVehicleYear(v, sYear);
+        // If user typed part of a trim name (e.g. "xrt pro" or "calligraphy hybrid"), pre-select it
+        const matchedTrim = textPart
+          ? yearTrims.find((tr) => {
+              const lowerTr = tr.toLowerCase();
+              const remaining = textPart
+                .replace(v.make.toLowerCase(), '')
+                .replace(v.model.toLowerCase(), '')
+                .trim();
+              return remaining.length >= 2 && lowerTr.includes(remaining);
+            })
+          : undefined;
+        return {
+          spec: v,
+          suggestedYear: String(sYear),
+          suggestedTrim: matchedTrim || yearTrims[0] || '',
+          trimCount: yearTrims.length,
+        };
+      });
   }, [quickQuery]);
 
   const handleYearChange = (nextYear: string) => {
     setYear(nextYear);
-    const nextY = Number(nextYear) || 2024;
+    const nextY = Number(nextYear) || LATEST_MODEL_YEAR;
     const makes = getMakesForYear(nextY);
     const nextMake = makes.includes(make) ? make : makes[0] || '';
     setMake(nextMake);
@@ -139,7 +172,8 @@ export function VehicleFitmentFinder({
     const matchedModel = models.find((m) => m.model === model) || models[0];
     if (matchedModel) {
       setModel(matchedModel.model);
-      setTrim(matchedModel.trims.includes(trim) ? trim : matchedModel.trims[0] || '');
+      const nextTrims = getTrimsForVehicleYear(matchedModel, nextY);
+      setTrim(nextTrims.includes(trim) ? trim : nextTrims[0] || '');
     }
   };
 
@@ -149,7 +183,8 @@ export function VehicleFitmentFinder({
     const first = models[0];
     if (first) {
       setModel(first.model);
-      setTrim(first.trims[0] || '');
+      const nextTrims = getTrimsForVehicleYear(first, yearNum);
+      setTrim(nextTrims[0] || '');
     } else {
       setModel('');
       setTrim('');
@@ -160,7 +195,8 @@ export function VehicleFitmentFinder({
     setModel(nextModel);
     const matched = availableModels.find((m) => m.model === nextModel);
     if (matched) {
-      setTrim(matched.trims[0] || '');
+      const nextTrims = getTrimsForVehicleYear(matched, yearNum);
+      setTrim(nextTrims[0] || '');
     } else {
       setTrim('');
     }
@@ -208,6 +244,14 @@ export function VehicleFitmentFinder({
         throw new Error(data.error || 'Could not retrieve fitment data.');
       }
       setResult(data);
+      // Merge any newly verified official Canadian trims into the selector for this session
+      if (data.availableTrims && data.availableTrims.length > 0 && data.make && data.model) {
+        const yKey = `${Number(data.year || year) || LATEST_MODEL_YEAR}|${data.make.toLowerCase()}|${data.model.toLowerCase()}`;
+        setLiveDiscoveredTrims((prev) => ({
+          ...prev,
+          [yKey]: data.availableTrims || [],
+        }));
+      }
       // Auto-populate YMM fields from decoded VIN result when available
       if (payload.mode === 'vin' && data.make && data.model) {
         if (data.year) setYear(data.year);
@@ -370,7 +414,7 @@ export function VehicleFitmentFinder({
                     setQuickQuery(e.target.value);
                     setShowSuggestions(true);
                   }}
-                  placeholder="Type any Canadian vehicle to auto-populate (e.g. 2024 F-150, Civic, Corolla, RAV4, Silverado, Ram 1500)..."
+                  placeholder="Type any Canadian vehicle or trim to auto-populate (e.g. 2027 Palisade XRT Pro, Civic Hybrid, Grand Highlander, F-150, Cybertruck)..."
                   className="w-full pl-10 pr-9 py-2.5 bg-[#0A0B0D] border border-white/12 rounded-xl text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#FFB800]"
                 />
                 {quickQuery && (
@@ -390,7 +434,7 @@ export function VehicleFitmentFinder({
 
               {showSuggestions && searchSuggestions.length > 0 && (
                 <div className="absolute z-30 left-0 right-0 mt-1.5 bg-[#0A0B0D] border border-white/15 rounded-xl shadow-2xl overflow-hidden divide-y divide-white/8">
-                  {searchSuggestions.map(({ spec, suggestedYear }) => (
+                  {searchSuggestions.map(({ spec, suggestedYear, suggestedTrim, trimCount }) => (
                     <button
                       key={spec.id}
                       type="button"
@@ -399,7 +443,7 @@ export function VehicleFitmentFinder({
                           suggestedYear,
                           spec.make,
                           spec.model,
-                          spec.trims[0] || '',
+                          suggestedTrim,
                         )
                       }
                       className="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.06] transition-colors"
@@ -413,9 +457,10 @@ export function VehicleFitmentFinder({
                         <div className="min-w-0">
                           <div className="text-sm font-semibold text-white truncate">
                             {suggestedYear} {spec.make} {spec.model}
+                            {suggestedTrim ? ` · ${suggestedTrim}` : ''}
                           </div>
                           <div className="text-[11px] text-zinc-400 truncate">
-                            {spec.category} · Years {spec.yearStart}–{spec.yearEnd} · OEM {spec.oemTireSize}
+                            {spec.category} · {trimCount} Canadian trims · Years {spec.yearStart}–{spec.yearEnd} · OEM {spec.oemTireSize}
                           </div>
                         </div>
                       </div>
@@ -482,7 +527,7 @@ export function VehicleFitmentFinder({
 
                 <div className="lg:col-span-2">
                   <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-                    Canadian Trim
+                    Canadian Trim ({availableTrims.length})
                   </label>
                   <select
                     value={trim}
@@ -712,6 +757,23 @@ export function VehicleFitmentFinder({
                 <p className="text-xs text-zinc-300 leading-relaxed">
                   <strong className="text-white">Ontario Salt Protection:</strong> {result.rustProofingNote}
                 </p>
+                {result.sources && result.sources.length > 0 && (
+                  <div className="pt-2 border-t border-white/8 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                    <span className="text-zinc-500">Verified Sources:</span>
+                    {result.sources.map((src) => (
+                      <a
+                        key={src.url}
+                        href={src.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#FFB800] hover:underline inline-flex items-center gap-1"
+                      >
+                        <span className="truncate max-w-[180px]">{src.title || src.url}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
